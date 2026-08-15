@@ -9,14 +9,13 @@ app.use(express.json());
 
 let posts = {};
 let idCounter = 1;
+let requestCount = 0;
 const WEBHOOK_SECRET = 'whsec_test_secret_123';
 
-// Health check
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Validate token
 app.get('/api/validate', (req, res) => {
     const token = req.headers.authorization?.replace('Bearer ', '');
     if (token && token.startsWith('test-token')) {
@@ -25,7 +24,6 @@ app.get('/api/validate', (req, res) => {
     res.status(401).json({ error: 'Invalid token' });
 });
 
-// Refresh token
 app.post('/api/refresh', (req, res) => {
     const { refreshToken } = req.body;
     if (refreshToken) {
@@ -39,9 +37,12 @@ app.post('/api/refresh', (req, res) => {
     }
 });
 
-// Publish endpoint
 app.post('/api/publish', (req, res) => {
     const { platform, content, imageUrl, idempotencyKey, token } = req.body;
+
+    requestCount++;
+
+    console.log(`📥 Publish request #${requestCount} for ${platform}`);
 
     // Validate token
     if (!token || !token.startsWith('test-token')) {
@@ -51,6 +52,7 @@ app.post('/api/publish', (req, res) => {
     // Check idempotency
     const existingPost = Object.values(posts).find(p => p.idempotencyKey === idempotencyKey);
     if (existingPost) {
+        console.log(`  🔄 Duplicate request for ${platform}`);
         return res.status(409).json({
             error: 'Duplicate request',
             externalId: existingPost.id,
@@ -58,8 +60,20 @@ app.post('/api/publish', (req, res) => {
         });
     }
 
-    // Randomly return 429 (rate limit) 10% of the time
+    // RATE LIMIT: Return 429 on every 3rd, 4th, and 5th request
+    // This makes rate limiting more predictable for demo
+    const rateLimit = requestCount % 5;
+    if (rateLimit >= 3 && rateLimit <= 4) {
+        console.log(`  🚫 Rate limit triggered on request #${requestCount}`);
+        return res.status(429).json({
+            error: 'Rate limit exceeded',
+            retry_after: 30
+        });
+    }
+
+    // Randomly return 429 (10% chance)
     if (Math.random() < 0.1) {
+        console.log(`  🚫 Random rate limit on request #${requestCount}`);
         return res.status(429).json({
             error: 'Rate limit exceeded',
             retry_after: 30
@@ -80,6 +94,8 @@ app.post('/api/publish', (req, res) => {
     };
     posts[postId] = post;
 
+    console.log(`  ✅ Published ${platform} as ${postId}`);
+
     res.status(201).json({
         id: postId,
         externalId: postId,
@@ -88,7 +104,6 @@ app.post('/api/publish', (req, res) => {
     });
 });
 
-// Get post status
 app.get('/api/posts/:id', (req, res) => {
     const post = posts[req.params.id];
     if (!post) {
@@ -101,14 +116,12 @@ app.get('/api/posts/:id', (req, res) => {
     });
 });
 
-// Webhook endpoint (for Phase 4)
 app.post('/webhook/delivery', (req, res) => {
     const signature = req.headers['x-signature'];
     if (!signature) {
         return res.status(400).json({ error: 'Missing signature' });
     }
 
-    // Calculate expected signature
     const payload = JSON.stringify(req.body);
     const expectedSignature = crypto
         .createHmac('sha256', WEBHOOK_SECRET)
@@ -119,7 +132,6 @@ app.post('/webhook/delivery', (req, res) => {
         return res.status(400).json({ error: 'Invalid signature' });
     }
 
-    // Update post status
     const { postId, status } = req.body;
     if (postId && posts[postId]) {
         posts[postId].status = status || 'published';
@@ -134,5 +146,6 @@ app.listen(PORT, () => {
     console.log(`  POST /api/publish - Publish a post`);
     console.log(`  GET  /api/posts/:id - Get post status`);
     console.log(`  GET  /api/validate - Validate token`);
-    console.log(`  POST /webhook/delivery - Receive webhook (signature: ${WEBHOOK_SECRET})`);
+    console.log(`  POST /webhook/delivery - Receive webhook`);
+    console.log(`\n💡 Rate limit: Every 3rd-5th request returns 429`);
 });
