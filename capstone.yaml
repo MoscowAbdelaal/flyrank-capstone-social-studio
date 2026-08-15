@@ -1,0 +1,19 @@
+# Capstone Manifest
+run: npm start
+seed: npm run seed
+test: npm test
+base_url: http://localhost:3000
+
+endpoints:
+  - path: /campaigns
+    method: POST
+    description: Create a campaign from a blog post
+  - path: /campaigns/:id
+    method: GET
+    description: Get campaign status
+  - path: /campaigns/:id/schedule
+    method: POST
+    description: Schedule a campaign
+  - path: /webhook/delivery
+    method: POST
+    description: Delivery confirmation webhook
