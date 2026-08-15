@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800">
+    <rect width="100%" height="100%" fill="#2c3e50"/>
+    <text x="50%" y="45%" font-size="60" font-family="Arial" fill="white" text-anchor="middle" dominant-baseline="central">
+        📝 Test Image
+    </text>
+    <text x="50%" y="55%" font-size="30" font-family="Arial" fill="#ecf0f1" text-anchor="middle" dominant-baseline="central">
+        Social Studio
+    </text>
+</svg>
