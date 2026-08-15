@@ -1,49 +1,49 @@
 const { generateVariants, generatePlaceholder } = require('./imageService');
 const { generateAllCaptions } = require('./captionService');
+const { generateABCaptions } = require('./abCaptionService');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
 
-/**
- * Generate all content for a campaign
- * @param {Object} params - Content generation parameters
- * @param {string} params.campaignId - Campaign ID
- * @param {string} params.title - Blog post title
- * @param {string} params.excerpt - Blog post excerpt
- * @param {string} params.url - Blog post URL
- * @param {string} params.sourceImagePath - Path to source image
- * @param {string} params.tone - Brand tone
- * @param {string} params.baseUrl - Base URL for generated images
- * @returns {Promise<Object>} - Generated content
- */
-async function generateCampaignContent({ campaignId, title, excerpt, url, sourceImagePath, tone = 'casual', baseUrl = '' }) {
+async function generateCampaignContent({ campaignId, title, excerpt, url, sourceImagePath, tone = 'casual', baseUrl = '', tenantId = 'default' }) {
     console.log(`📝 Generating content for campaign: ${campaignId}`);
 
     // 1. Generate captions
     console.log('  📝 Generating captions...');
     const captions = generateAllCaptions({ title, excerpt, url, tone });
 
-    // 2. Generate image variants
+    // 2. Generate A/B captions (for experimentation)
+    console.log('  🔬 Generating A/B captions...');
+    const abCaptions = {};
+    const platforms = ['instagram', 'x', 'linkedin'];
+    for (const platform of platforms) {
+        abCaptions[platform] = generateABCaptions({
+            title,
+            excerpt,
+            url,
+            platform,
+            postId: campaignId
+        });
+    }
+
+    // 3. Generate image variants
     console.log('  🖼️ Generating image variants...');
     let variants = null;
     let imageError = null;
 
     try {
-        // If no source image, generate a placeholder
         let imagePath = sourceImagePath;
         if (!imagePath || !fs.existsSync(imagePath)) {
             console.log('  📦 No source image provided, generating placeholder...');
             imagePath = await generatePlaceholder(title);
         }
 
-        variants = await generateVariants(imagePath, campaignId, baseUrl);
+        variants = await generateVariants(imagePath, campaignId, baseUrl, tenantId);
     } catch (error) {
         console.error('  ❌ Image generation failed:', error.message);
         imageError = error.message;
-        // Continue without images — content generation should not fail entirely
     }
 
-    // 3. Build the result
     const result = {
         campaignId,
         title,
@@ -51,6 +51,7 @@ async function generateCampaignContent({ campaignId, title, excerpt, url, source
         url,
         tone,
         captions,
+        abCaptions,
         variants,
         imageError,
         generatedAt: new Date().toISOString()

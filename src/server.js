@@ -20,9 +20,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use('/images', express.static(path.join(__dirname, '../images')));
 
-// ============================================
-// PLATFORMS ROUTE
-// ============================================
+// Platforms
 app.get('/platforms', (req, res) => {
     const { PLATFORM_SPECS } = require('./services/imageService');
     const { PLATFORM_RULES } = require('./services/captionService');
@@ -38,13 +36,10 @@ app.get('/platforms', (req, res) => {
     res.json({ platforms });
 });
 
-// ============================================
-// TOKENS ROUTES (direct)
-// ============================================
+// Tokens
 const { storeToken, getTokens, getAllTokens } = require('./services/tokenService');
 const { getPlatforms } = require('./services/publishService');
 
-// POST /tokens - Store a token
 app.post('/tokens', (req, res) => {
     try {
         const { platform, token, refreshToken } = req.body;
@@ -82,7 +77,6 @@ app.post('/tokens', (req, res) => {
     }
 });
 
-// GET /tokens - List tokens
 app.get('/tokens', (req, res) => {
     try {
         const tenantId = req.headers['x-tenant-id'] || 'default';
@@ -102,7 +96,6 @@ app.get('/tokens', (req, res) => {
     }
 });
 
-// GET /tokens/all - List all tokens (debug only)
 app.get('/tokens/all', (req, res) => {
     try {
         const allTokens = getAllTokens().map(t => ({
@@ -121,34 +114,90 @@ app.get('/tokens/all', (req, res) => {
     }
 });
 
-// ============================================
-// CAMPAIGN ROUTES
-// ============================================
+// Campaigns
 const campaignRoutes = require('./routes/campaigns');
 const { router: webhookRoutes, setPostsRef } = require('./routes/webhooks');
+const { router: analyticsRouter, setPostsRef: setAnalyticsPostsRef } = require('./routes/analytics');
 
 setPostsRef(campaignRoutes.__posts);
+setAnalyticsPostsRef(campaignRoutes.__posts);
 
 app.use('/campaigns', campaignRoutes);
 app.use('/webhook', webhookRoutes);
+app.use('/analytics', analyticsRouter);
 
-// ============================================
-// HEALTH CHECK
-// ============================================
+// Approval endpoints
+app.post('/campaigns/:id/approve', (req, res) => {
+    const { approveCampaign, getApproval } = require('./services/approvalService');
+    const campaign = campaignRoutes.__campaigns[req.params.id];
+    if (!campaign) {
+        return res.status(404).json({ error: 'Campaign not found' });
+    }
+
+    const approval = getApproval(req.params.id);
+    if (!approval) {
+        return res.status(404).json({ error: 'Approval request not found' });
+    }
+
+    const updated = approveCampaign(req.params.id, 'admin', req.body.comments || 'Approved');
+    campaign.status = 'approved';
+    res.json({ success: true, approval: updated });
+});
+
+app.post('/campaigns/:id/reject', (req, res) => {
+    const { rejectCampaign, getApproval } = require('./services/approvalService');
+    const campaign = campaignRoutes.__campaigns[req.params.id];
+    if (!campaign) {
+        return res.status(404).json({ error: 'Campaign not found' });
+    }
+
+    const approval = getApproval(req.params.id);
+    if (!approval) {
+        return res.status(404).json({ error: 'Approval request not found' });
+    }
+
+    const updated = rejectCampaign(req.params.id, 'admin', req.body.comments || 'Rejected');
+    campaign.status = 'rejected';
+    res.json({ success: true, approval: updated });
+});
+
+app.post('/campaigns/:id/request-approval', (req, res) => {
+    const { createApproval, getApproval } = require('./services/approvalService');
+    const campaign = campaignRoutes.__campaigns[req.params.id];
+    if (!campaign) {
+        return res.status(404).json({ error: 'Campaign not found' });
+    }
+
+    const existing = getApproval(req.params.id);
+    if (existing) {
+        return res.status(400).json({ error: 'Approval already requested' });
+    }
+
+    const approval = createApproval(req.params.id, req.headers['x-user-id'] || 'user');
+    campaign.status = 'pending_approval';
+    res.json({ success: true, approval });
+});
+
+app.get('/campaigns/:id/approval', (req, res) => {
+    const { getApproval } = require('./services/approvalService');
+    const approval = getApproval(req.params.id);
+    if (!approval) {
+        return res.status(404).json({ error: 'Approval request not found' });
+    }
+    res.json(approval);
+});
+
+// Health
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// ============================================
-// 404 HANDLER
-// ============================================
+// 404
 app.use((req, res) => {
     res.status(404).json({ error: `Not found: ${req.method} ${req.url}` });
 });
 
-// ============================================
-// ERROR HANDLER
-// ============================================
+// Error handler
 app.use((err, req, res, next) => {
     console.error('Unhandled error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -156,20 +205,25 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
     console.log(`\n🚀 Social Studio running at http://localhost:${PORT}`);
-    console.log(`📚 Health check: http://localhost:${PORT}/health`);
-    console.log(`📡 Webhook endpoint: http://localhost:${PORT}/webhook/delivery`);
     console.log(`\n📋 Endpoints:`);
-    console.log(`  GET    /platforms               - Get platform specs`);
-    console.log(`  POST   /tokens                  - Store OAuth token`);
-    console.log(`  GET    /tokens                  - List tokens (tenant)`);
-    console.log(`  GET    /tokens/all              - List all tokens (debug)`);
-    console.log(`  POST   /campaigns               - Create a campaign`);
-    console.log(`  GET    /campaigns               - List campaigns`);
-    console.log(`  GET    /campaigns/:id           - Get campaign`);
-    console.log(`  GET    /campaigns/:id/posts     - Get campaign posts`);
-    console.log(`  POST   /campaigns/:id/publish   - Publish a campaign`);
-    console.log(`  POST   /webhook/delivery        - Delivery webhook`);
-    console.log(`  GET    /health                  - Health check`);
+    console.log(`  GET    /platforms                      - Get platform specs`);
+    console.log(`  POST   /tokens                         - Store OAuth token`);
+    console.log(`  GET    /tokens                         - List tokens`);
+    console.log(`  POST   /campaigns                      - Create a campaign`);
+    console.log(`  GET    /campaigns                      - List campaigns`);
+    console.log(`  GET    /campaigns/:id                  - Get campaign`);
+    console.log(`  GET    /campaigns/:id/posts            - Get campaign posts`);
+    console.log(`  POST   /campaigns/:id/publish          - Publish a campaign`);
+    console.log(`  POST   /campaigns/:id/request-approval - Request approval`);
+    console.log(`  POST   /campaigns/:id/approve          - Approve campaign`);
+    console.log(`  POST   /campaigns/:id/reject           - Reject campaign`);
+    console.log(`  GET    /campaigns/:id/approval         - Get approval status`);
+    console.log(`  POST   /webhook/delivery               - Delivery webhook`);
+    console.log(`  GET    /analytics/post/:postId         - Get post analytics`);
+    console.log(`  GET    /analytics/campaign/:campaignId - Get campaign analytics`);
+    console.log(`  POST   /analytics/ingest               - Ingest analytics`);
+    console.log(`  POST   /analytics/track                - Track engagement`);
+    console.log(`  GET    /health                         - Health check`);
 });
 
 module.exports = app;
