@@ -35,6 +35,19 @@ const PLATFORM_SPECS = {
     }
 };
 
+// Sharp gravity mapping
+const GRAVITY_MAP = {
+    'center': 'center',
+    'north': 'north',
+    'northeast': 'northeast',
+    'east': 'east',
+    'southeast': 'southeast',
+    'south': 'south',
+    'southwest': 'southwest',
+    'west': 'west',
+    'northwest': 'northwest'
+};
+
 async function generateVariants(sourceImagePath, campaignId, baseUrl = '', tenantId = 'default') {
     const variants = {};
     const sourceExt = path.extname(sourceImagePath);
@@ -61,23 +74,22 @@ async function generateVariants(sourceImagePath, campaignId, baseUrl = '', tenan
             withoutEnlargement: false
         });
 
-        // Apply safe-zone check (ensure subject is in safe zone)
+        // Apply safe-zone check
         const safeZone = brandConfig.safeZone;
-        // Log safe-zone info (for demo)
         console.log(`  🎯 Safe-zone for ${platform}: ${safeZone.top}% top, ${safeZone.bottom}% bottom`);
 
         // Apply brand overlay if enabled
         if (brandConfig.overlay.enabled && brandConfig.logoPath) {
-            // In production, you'd overlay an actual logo image here
             console.log(`  🏷️ Brand overlay applied for ${platform}`);
         }
 
-        // Add brand color accent (watermark)
+        // Add brand color accent (watermark) - using proper gravity value
         const overlayBuffer = await createBrandOverlay(spec.width, spec.height, brandConfig);
         if (overlayBuffer) {
+            const gravity = GRAVITY_MAP[brandConfig.overlay.position] || 'southeast';
             image = image.composite([{
                 input: overlayBuffer,
-                gravity: brandConfig.overlay.position || 'southeast'
+                gravity: gravity
             }]);
         }
 

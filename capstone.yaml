@@ -4,12 +4,21 @@ test: npm test
 base_url: http://localhost:3000
 
 endpoints:
+  - path: /platforms
+    method: GET
+    description: Get platform specifications
+  - path: /tokens
+    method: POST
+    description: Store OAuth token
+  - path: /tokens
+    method: GET
+    description: List tokens
   - path: /campaigns
     method: POST
-    description: Create a campaign from a blog post
+    description: Create a campaign
   - path: /campaigns
     method: GET
-    description: List all campaigns
+    description: List campaigns
   - path: /campaigns/:id
     method: GET
     description: Get campaign status
@@ -19,9 +28,45 @@ endpoints:
   - path: /campaigns/:id/publish
     method: POST
     description: Publish a campaign immediately
-  - path: /tokens
+  - path: /campaigns/:id/request-approval
     method: POST
-    description: Store OAuth token
+    description: Request approval for a campaign
+  - path: /campaigns/:id/approve
+    method: POST
+    description: Approve a campaign
+  - path: /campaigns/:id/reject
+    method: POST
+    description: Reject a campaign
+  - path: /campaigns/:id/approval
+    method: GET
+    description: Get approval status
   - path: /webhook/delivery
     method: POST
     description: Delivery confirmation webhook
+  - path: /analytics/post/:postId
+    method: GET
+    description: Get post analytics
+  - path: /analytics/campaign/:campaignId
+    method: GET
+    description: Get campaign analytics
+  - path: /analytics/ingest
+    method: POST
+    description: Ingest analytics data
+  - path: /analytics/track
+    method: POST
+    description: Track engagement event
+  - path: /cost/estimate
+    method: GET
+    description: Estimate campaign cost
+  - path: /cost/total
+    method: GET
+    description: Get total cost
+  - path: /cost/logs
+    method: GET
+    description: Get cost logs
+  - path: /cost/summary
+    method: GET
+    description: Get cost summary
+  - path: /health
+    method: GET
+    description: Health check

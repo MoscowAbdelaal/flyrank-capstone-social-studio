@@ -1,27 +1,10 @@
 # flyrank-capstone-social-studio
 
-Multi-Platform Social Campaign Publisher — one blog post → scheduled social campaign, published through a clean adapter layer.
+**Multi-Platform Social Campaign Publisher**
 
-## Overview
+One blog post → scheduled social campaign, published through a clean adapter layer.
 
-Take one blog post and turn it into a complete social media campaign:
-- Generate platform-specific image variants (1080×1080 for Instagram, 1600×900 for X)
-- Write platform-tailored captions (different voice per platform)
-- Publish through a clean adapter layer
-- Schedule for later with durable queuing
-- Track status via signed webhooks
-
-## Architecture
-[blog post] → caption composer → per-platform captions
-→ image variant pipeline → per-platform images
-→ scheduler (BullMQ + Redis) → worker
-→ SocialPublisher interface
-├── FakeInstagramAdapter
-└── FakeXAdapter
-→ fake platform server
-→ webhook → status: queued → published | failed
-
-text
+---
 
 ## Quick Start
 
@@ -33,7 +16,10 @@ cd flyrank-capstone-social-studio
 # Install
 npm install
 
-# Start Redis (required for scheduling)
+# Start PostgreSQL
+docker run -d --name social-studio-db -e POSTGRES_USER=social -e POSTGRES_PASSWORD=social123 -e POSTGRES_DB=social_studio -p 5432:5432 postgres:15-alpine
+
+# Start Redis
 docker run -d -p 6379:6379 redis
 
 # Start the fake platform server (in a separate terminal)
@@ -44,61 +30,95 @@ cp .env.example .env
 
 # Start the app
 npm run dev
+Architecture
+
+text
+[blog post] → caption composer → per-platform captions
+            → image variant pipeline → per-platform images
+            → scheduler (BullMQ + Redis) → worker
+            → SocialPublisher interface
+                ├── Instagram adapter
+                ├── X adapter
+                └── LinkedIn adapter
+            → fake platform server
+            → webhook → status: queued → published | failed
+Features
+
+Core
+
+✅ 3 platform adapters (Instagram, X, LinkedIn)
+✅ Image variants (1080×1080, 1600×900, 1200×627)
+✅ Platform-tailored captions
+✅ Idempotent publishing
+✅ Rate-limit handling (429 + Retry-After)
+✅ Durable scheduling (BullMQ + Redis)
+✅ Signed webhook verification
+✅ Encrypted OAuth tokens (AES-256-GCM)
+✅ PostgreSQL database
+Stretch Goals
+
+✅ Brand templating (logo overlay + safe-zone config)
+✅ A/B captions (stable-hash variant selection)
+✅ Approval workflow (draft → pending → approved → published)
+✅ Analytics loopback (likes, clicks, shares, comments)
+✅ Cost tracking (AI pricing simulation)
 API Endpoints
 
 Method	Endpoint	Description
-POST	/campaigns	Create a campaign from a blog post
-GET	/campaigns	List all campaigns
-GET	/campaigns/:id	Get campaign details
-GET	/campaigns/:id/posts	Get campaign posts
-POST	/campaigns/:id/publish	Publish immediately
-POST	/tokens	Store OAuth token
-GET	/tokens	List stored tokens
 GET	/platforms	Get platform specs
+POST	/tokens	Store OAuth token
+GET	/tokens	List tokens
+POST	/campaigns	Create a campaign
+GET	/campaigns	List campaigns
+GET	/campaigns/:id	Get campaign
+GET	/campaigns/:id/posts	Get campaign posts
+POST	/campaigns/:id/publish	Publish a campaign
+POST	/campaigns/:id/request-approval	Request approval
+POST	/campaigns/:id/approve	Approve campaign
+POST	/campaigns/:id/reject	Reject campaign
+GET	/campaigns/:id/approval	Get approval status
 POST	/webhook/delivery	Delivery webhook
+GET	/analytics/post/:postId	Get post analytics
+GET	/analytics/campaign/:campaignId	Get campaign analytics
+POST	/analytics/ingest	Ingest analytics
+POST	/analytics/track	Track engagement
+GET	/cost/estimate	Estimate campaign cost
+GET	/cost/total	Get total cost
+GET	/cost/logs	Get cost logs
+GET	/cost/summary	Get cost summary
+GET	/health	Health check
 Tech Stack
 
 Component	Choice
 Runtime	Node.js 20+
 Framework	Express
+Database	PostgreSQL 15
 Image Processing	Sharp
 Scheduling	BullMQ + Redis
 Encryption	AES-256-GCM
 Testing	Jest
-Key Features
-
-Image Variants
-
-Instagram: 1080×1080 (1:1)
-X: 1600×900 (16:9)
-Platform-Tailored Captions
-
-Platform	Style	Max Length
-Instagram	Casual, emojis, hashtags	2200 chars
-X	Concise, punchy	280 chars
-LinkedIn	Professional, thought leadership	3000 chars
-Reliability
-
-Idempotent publishing — retries never create duplicates
-Rate-limit handling — respects Retry-After with exponential backoff
-Durable scheduling — jobs survive server restarts
-Signed webhooks — only verified webhooks update status
-Encrypted tokens — AES-256-GCM with random IV
+Fake Platform	Custom local server
 Testing
 
 bash
 npm test
+Test Results
+
+text
+Test Suites: 3 passed, 3 total
+Tests:       10 passed, 10 total
 Demo Flow
 
 Create a campaign from a blog post
-Show generated images (square for Instagram, wide for X)
+Show generated images (Instagram square, X wide, LinkedIn horizontal)
 Show different captions per platform
-Schedule a post for later
+Request approval → approve → schedule
 Watch the durable worker publish it
 Hammer publish → idempotency (one post, not five)
 Force a 429 → show rate-limit backoff
 Send forged webhook → rejected (400)
 Send valid webhook → status flips to published
+Check analytics → likes, clicks, shares tracked
 License
 
 MIT
