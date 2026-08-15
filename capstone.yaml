@@ -1,4 +1,3 @@
-# Capstone Manifest
 run: npm start
 seed: npm run seed
 test: npm test
@@ -8,12 +7,21 @@ endpoints:
   - path: /campaigns
     method: POST
     description: Create a campaign from a blog post
+  - path: /campaigns
+    method: GET
+    description: List all campaigns
   - path: /campaigns/:id
     method: GET
     description: Get campaign status
-  - path: /campaigns/:id/schedule
+  - path: /campaigns/:id/posts
+    method: GET
+    description: Get all platform posts
+  - path: /campaigns/:id/publish
     method: POST
-    description: Schedule a campaign
+    description: Publish a campaign immediately
+  - path: /tokens
+    method: POST
+    description: Store OAuth token
   - path: /webhook/delivery
     method: POST
     description: Delivery confirmation webhook

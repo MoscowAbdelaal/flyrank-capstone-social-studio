@@ -86,7 +86,10 @@ async function generateVariants(sourceImagePath, campaignId, baseUrl = '') {
  * @returns {Object} - Platform specs
  */
 function getPlatformSpecs(platform) {
-    return PLATFORM_SPECS[platform] || null;
+    if (platform) {
+        return PLATFORM_SPECS[platform] || null;
+    }
+    return PLATFORM_SPECS;
 }
 
 /**
