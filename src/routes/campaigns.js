@@ -1,16 +1,36 @@
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const { generateCampaignContent } = require('../services/contentService');
-const { getPlatformSpecs } = require('../services/imageService');
+const { getPlatformSpecs, PLATFORM_SPECS } = require('../services/imageService');
 const { PLATFORM_RULES } = require('../services/captionService');
 const { publishPost, generateIdempotencyKey, getPlatforms } = require('../services/publishService');
-const { storeToken, getToken, decryptToken } = require('../services/tokenService');
+const { storeToken, getToken, decryptToken, getTokens } = require('../services/tokenService');
 
 const router = express.Router();
 
 // In-memory storage (will be replaced with DB later)
 let campaigns = {};
 let posts = {};
+
+// ============================================
+// PLATFORMS (Moved to the top for clarity)
+// ============================================
+
+/**
+ * GET /platforms
+ * Get platform specifications
+ */
+router.get('/platforms', (req, res) => {
+    const platforms = {};
+    for (const [name, specs] of Object.entries(PLATFORM_SPECS)) {
+        platforms[name] = {
+            ...specs,
+            captionRules: PLATFORM_RULES[name] || null,
+            requiresToken: true
+        };
+    }
+    res.json({ platforms });
+});
 
 // ============================================
 // CAMPAIGN CRUD
@@ -314,32 +334,12 @@ router.post('/tokens', (req, res) => {
  */
 router.get('/tokens', (req, res) => {
     const tenantId = req.headers['x-tenant-id'] || 'default';
-    const tokens = getTokens(tenantId).map(t => ({
+    const tokenList = getTokens(tenantId).map(t => ({
         id: t.id,
         platform: t.platform,
         created_at: t.createdAt
     }));
-    res.json({ tokens });
-});
-
-// ============================================
-// PLATFORMS
-// ============================================
-
-/**
- * GET /platforms
- * Get platform specifications
- */
-router.get('/platforms', (req, res) => {
-    const platforms = {};
-    for (const [name, specs] of Object.entries(getPlatformSpecs())) {
-        platforms[name] = {
-            ...specs,
-            captionRules: PLATFORM_RULES[name],
-            requiresToken: true
-        };
-    }
-    res.json({ platforms });
+    res.json({ tokens: tokenList });
 });
 
 // Export for testing

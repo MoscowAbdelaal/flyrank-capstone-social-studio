@@ -1,6 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
 
-// Shared prompt fragments (modeled on FlyRank's social-prompts.config.ts)
 const BRAND_VOICES = {
     professional: {
         tone: 'professional, authoritative, value-driven',
@@ -12,7 +11,6 @@ const BRAND_VOICES = {
     }
 };
 
-// Platform-specific rules
 const PLATFORM_RULES = {
     instagram: {
         maxLength: 2200,
@@ -34,17 +32,6 @@ const PLATFORM_RULES = {
     }
 };
 
-/**
- * Compose a caption for a specific platform
- * @param {Object} params - Composition parameters
- * @param {string} params.title - Blog post title
- * @param {string} params.excerpt - Blog post excerpt
- * @param {string} params.platform - Platform name
- * @param {string} params.url - Blog post URL
- * @param {string} params.tone - Brand tone (professional/casual)
- * @param {string} params.customPrompt - Optional custom prompt (for AI generation)
- * @returns {string} - Composed caption
- */
 function composeCaption({ title, excerpt, platform, url, tone = 'casual', customPrompt = null }) {
     const rules = PLATFORM_RULES[platform];
     if (!rules) {
@@ -56,7 +43,6 @@ function composeCaption({ title, excerpt, platform, url, tone = 'casual', custom
 
     let caption = '';
 
-    // Platform-specific composition
     switch (platform) {
         case 'instagram':
             caption = composeInstagramCaption({ title, excerpt, url, brandVoice, rules, hashtags });
@@ -71,7 +57,6 @@ function composeCaption({ title, excerpt, platform, url, tone = 'casual', custom
             caption = composeDefaultCaption({ title, excerpt, url, brandVoice, rules, hashtags });
     }
 
-    // Apply length limit
     if (caption.length > rules.maxLength) {
         caption = caption.slice(0, rules.maxLength - 20) + '...';
     }
@@ -79,9 +64,6 @@ function composeCaption({ title, excerpt, platform, url, tone = 'casual', custom
     return caption;
 }
 
-/**
- * Compose Instagram caption
- */
 function composeInstagramCaption({ title, excerpt, url, brandVoice, rules, hashtags }) {
     return `
 📝 ${title}
@@ -95,9 +77,6 @@ ${hashtags}
     `.trim().replace(/\s+/g, ' ');
 }
 
-/**
- * Compose X caption
- */
 function composeXCaption({ title, excerpt, url, brandVoice, rules, hashtags }) {
     const shortExcerpt = excerpt ? excerpt.slice(0, 100) + '...' : 'Check out our latest post!';
     return `${title} — ${shortExcerpt}
@@ -107,9 +86,6 @@ ${url}
 ${hashtags}`.trim();
 }
 
-/**
- * Compose LinkedIn caption
- */
 function composeLinkedInCaption({ title, excerpt, url, brandVoice, rules, hashtags }) {
     return `
 📢 ${title}
@@ -126,22 +102,10 @@ ${hashtags}
     `.trim().replace(/\s+/g, ' ');
 }
 
-/**
- * Compose default caption (fallback)
- */
 function composeDefaultCaption({ title, excerpt, url, brandVoice, rules, hashtags }) {
     return `${title}: ${excerpt || ''} ${url}`.trim();
 }
 
-/**
- * Generate captions for all platforms
- * @param {Object} params - Generation parameters
- * @param {string} params.title - Blog post title
- * @param {string} params.excerpt - Blog post excerpt
- * @param {string} params.url - Blog post URL
- * @param {string} params.tone - Brand tone
- * @returns {Object} - Platform -> caption mapping
- */
 function generateAllCaptions({ title, excerpt, url, tone = 'casual' }) {
     const platforms = ['instagram', 'x', 'linkedin'];
     const captions = {};
@@ -159,20 +123,8 @@ function generateAllCaptions({ title, excerpt, url, tone = 'casual' }) {
     return captions;
 }
 
-/**
- * Generate captions using AI (LLM-based composition)
- * This is an optional enhancement that uses the LLM client
- * @param {Object} params - Generation parameters
- * @param {string} params.title - Blog post title
- * @param {string} params.excerpt - Blog post excerpt
- * @param {string} params.platform - Platform name
- * @param {string} params.url - Blog post URL
- * @param {Function} params.llmClient - LLM client function
- * @returns {Promise<string>} - Generated caption
- */
 async function generateAICaption({ title, excerpt, platform, url, llmClient }) {
     if (!llmClient) {
-        // Fallback to template-based if no LLM client provided
         return composeCaption({ title, excerpt, platform, url });
     }
 
@@ -195,7 +147,6 @@ Return ONLY the caption text. No extra text.`;
         const response = await llmClient(prompt);
         let caption = response.trim();
 
-        // Enforce length limit
         if (caption.length > rules.maxLength) {
             caption = caption.slice(0, rules.maxLength - 20) + '...';
         }
@@ -203,7 +154,6 @@ Return ONLY the caption text. No extra text.`;
         return caption;
     } catch (error) {
         console.error('AI caption generation failed:', error.message);
-        // Fallback to template-based
         return composeCaption({ title, excerpt, platform, url });
     }
 }

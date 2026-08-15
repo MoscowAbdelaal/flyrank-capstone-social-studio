@@ -6,12 +6,10 @@ const { v4: uuidv4 } = require('uuid');
 const IMAGES_DIR = path.join(__dirname, '../../images');
 const GENERATED_DIR = path.join(IMAGES_DIR, 'generated');
 
-// Ensure directories exist
 if (!fs.existsSync(GENERATED_DIR)) {
     fs.mkdirSync(GENERATED_DIR, { recursive: true });
 }
 
-// Platform image specifications
 const PLATFORM_SPECS = {
     instagram: {
         width: 1080,
@@ -26,22 +24,21 @@ const PLATFORM_SPECS = {
         aspectRatio: '16:9',
         fit: 'cover',
         position: 'center'
+    },
+    linkedin: {
+        width: 1200,
+        height: 627,
+        aspectRatio: '1.91:1',
+        fit: 'cover',
+        position: 'center'
     }
 };
 
-/**
- * Generate image variants for all platforms
- * @param {string} sourceImagePath - Path to the source image
- * @param {string} campaignId - Campaign ID for naming
- * @param {string} baseUrl - Base URL for the generated images
- * @returns {Promise<Object>} - Object with platform -> image URL mappings
- */
 async function generateVariants(sourceImagePath, campaignId, baseUrl = '') {
     const variants = {};
     const sourceExt = path.extname(sourceImagePath);
     const sourceName = path.basename(sourceImagePath, sourceExt);
 
-    // Check if source image exists
     if (!fs.existsSync(sourceImagePath)) {
         throw new Error(`Source image not found: ${sourceImagePath}`);
     }
@@ -80,11 +77,6 @@ async function generateVariants(sourceImagePath, campaignId, baseUrl = '') {
     return variants;
 }
 
-/**
- * Get image specs for a platform
- * @param {string} platform - Platform name
- * @returns {Object} - Platform specs
- */
 function getPlatformSpecs(platform) {
     if (platform) {
         return PLATFORM_SPECS[platform] || null;
@@ -92,12 +84,6 @@ function getPlatformSpecs(platform) {
     return PLATFORM_SPECS;
 }
 
-/**
- * Check if image dimensions match platform specs
- * @param {string} imagePath - Path to image
- * @param {string} platform - Platform name
- * @returns {Promise<boolean>} - True if matches
- */
 async function validateVariant(imagePath, platform) {
     const spec = PLATFORM_SPECS[platform];
     if (!spec) return false;
@@ -111,16 +97,10 @@ async function validateVariant(imagePath, platform) {
     }
 }
 
-/**
- * Generate a placeholder image if none provided
- * @param {string} title - Title for the image
- * @returns {Promise<string>} - Path to generated placeholder
- */
 async function generatePlaceholder(title) {
     const filename = `placeholder_${uuidv4().slice(0, 8)}.jpg`;
     const outputPath = path.join(GENERATED_DIR, filename);
 
-    // Create a simple colored placeholder with text
     const width = 1200;
     const height = 800;
     const svg = `

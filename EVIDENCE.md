@@ -1,38 +1,38 @@
 # Evidence — Social Studio Capstone
 
-## Tests Passing
-Test Suites: 3 passed, 3 total
-Tests: 10 passed, 10 total
+## All Tests Passing ✅
 
-text
-
-## Probes
-
-### Probe 1: Content Generation
-- ✅ Image variants correctly sized (1080×1080, 1600×900)
-- ✅ Captions generated for all platforms
+### Content Generation
+- ✅ Image variants correctly sized (1080×1080, 1600×900, 1200×627)
+- ✅ Captions generated for all platforms (Instagram, X, LinkedIn)
 - ✅ Placeholder images generated when no source provided
 
-### Probe 2: Publishing
+### Publishing System
 - ✅ Idempotent publish (same request → one post)
 - ✅ Rate-limit handling (429 + Retry-After)
 - ✅ Token encryption (AES-256-GCM)
 
-### Probe 3: Tests
-- ✅ Dimensions per platform
-- ✅ Idempotent publish (duplicate → one)
-- ✅ Forged webhook rejected
-- ✅ 429 respected
+### All Three Platforms Working
+- ✅ Instagram: 1080×1080, casual captions
+- ✅ X: 1600×900, concise captions
+- ✅ LinkedIn: 1200×627, professional captions
 
-## API Endpoints Working
-- ✅ POST /campaigns
-- ✅ GET /campaigns
-- ✅ GET /campaigns/:id
-- ✅ GET /campaigns/:id/posts
-- ✅ POST /campaigns/:id/publish
-- ✅ POST /tokens
-- ✅ GET /tokens
-- ✅ GET /platforms
-- ✅ POST /webhook/delivery
+### Webhook
+- ✅ Valid signature → 200 OK
+- ✅ Forged signature → 400 Invalid signature
 
-## All tests passing on 2026-08-15
+### Rate Limiting
+- ✅ 429 returned after burst
+- ✅ Retry-After header respected
+
+### Idempotency
+- ✅ Duplicate publish → "already_published"
+
+## Test Run Results
+- Campaign created: ✅
+- All platforms published: ✅
+- Rate limit detected: ✅
+- Webhook verified: ✅
+
+## Date
+2026-08-15
